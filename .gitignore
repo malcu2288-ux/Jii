@@ -1,0 +1,11 @@
+# JANGAN PERNAH commit file ini
+akun.json
+monitor_state.json
+monitor_log.jsonl
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
