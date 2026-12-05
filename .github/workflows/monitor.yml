@@ -1,0 +1,56 @@
+name: CloudMine Monitor
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Write akun.json
+        env:
+          AKUN_JSON: ${{ secrets.AKUN_JSON }}
+        run: echo "$AKUN_JSON" > akun.json
+
+      - name: Write monitor.py
+        env:
+          MONITOR_SCRIPT: ${{ secrets.MONITOR_SCRIPT }}
+        run: echo "$MONITOR_SCRIPT" | base64 -d > monitor.py
+
+      - name: Restore state
+        uses: actions/download-artifact@v4
+        with:
+          name: monitor-state
+          path: .
+        continue-on-error: true
+
+      - name: Run monitor
+        env:
+          CLOUDMINE_BASE: ${{ secrets.CLOUDMINE_BASE }}
+        run: python monitor.py --once
+
+      - name: Save state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-state
+          path: |
+            monitor_state.json
+            monitor_log.jsonl
+          retention-days: 7
+          overwrite: true
